@@ -1,0 +1,39 @@
+.upload-section-wrapper {
+    /* Menggunakan warna biru dongker yang sama dengan footer */
+    background-color: #0B132B; 
+    
+    /* Ini adalah Trik CSS Variables:
+      Kita mengatur warna di sini, dan FileUploader.jsx akan menggunakannya.
+      Ini mengubah warna 'oranye' default menjadi tema biru/putih.
+    */
+    --uploader-bg-color: #1a243e; /* Latar box (Biru lebih muda) */
+    --uploader-border-color: #3a4b7a; /* Warna border dashed */
+    --uploader-text-color: #e0e0e0; /* Warna teks (Putih pudar) */
+    
+    /* Kita tetap gunakan Oranye untuk highlight agar konsisten dengan CTA */
+    --uploader-text-highlight: #ff7043; 
+    --uploader-button-bg: #ff7043;
+  }
+  
+  /* Kode di bawah ini memberi tahu FileUploader untuk *menggunakan* variabel yang kita definisikan di atas.
+  */
+  
+  .upload-section-wrapper .file-uploader-bg {
+    background-color: var(--uploader-bg-color);
+    border: 1px solid var(--uploader-border-color);
+  }
+  .upload-section-wrapper .file-uploader-border {
+    border-color: var(--uploader-border-color);
+  }
+  .upload-section-wrapper .file-uploader-text {
+    color: var(--uploader-text-color);
+  }
+  .upload-section-wrapper .file-uploader-text-highlight {
+    color: var(--uploader-text-highlight);
+  }
+  .upload-section-wrapper .file-uploader-button {
+    background-color: var(--uploader-button-bg);
+  }
+  .upload-section-wrapper .file-uploader-button:hover {
+    filter: brightness(1.1);
+  }

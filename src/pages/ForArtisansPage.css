@@ -1,0 +1,196 @@
+/* src/pages/ForArtisansPage.css */
+
+/* ===== GLOBAL STYLING ===== */
+.artisan-page-wrapper {
+    width: 100%;
+    overflow-x: hidden;
+  }
+  
+  /* ===== BAGIAN 1: HERO SECTION ===== */
+  .hero-artisan {
+    background-color: #0B132B; /* Latar Primer - Biru Dongker */
+    padding: 8rem 1.5rem;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  /* OPSIONAL: Background Image Overlay untuk Hero */
+  .hero-artisan::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Uncomment dan ganti dengan path gambar perajin Anda */
+    /* background-image: url('/path/to/artisan-hero-image.jpg'); */
+    background-size: cover;
+    background-position: center;
+    opacity: 0.2; /* Overlay gelap agar teks tetap terbaca */
+    z-index: 0;
+  }
+  
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  
+  .hero-artisan h1 {
+    animation: fadeInUp 1s ease-out;
+  }
+  
+  .hero-artisan p {
+    animation: fadeInUp 1.2s ease-out;
+  }
+  
+  .hero-artisan .flex {
+    animation: fadeInUp 1.4s ease-out;
+  }
+  
+  /* ===== BAGIAN 2: HOW IT WORKS SECTION ===== */
+  .how-it-works-artisan {
+    background-color: #667b8a; /* Latar Sekunder - Abu-Biru */
+    padding: 6rem 1.5rem;
+  }
+  
+  .how-it-works-artisan h2 {
+    animation: fadeInUp 0.8s ease-out;
+  }
+  
+  .step-card {
+    animation: fadeInUp 1s ease-out;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  
+  .step-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  }
+  
+  .step-icon {
+    animation: scaleIn 0.6s ease-out;
+  }
+  
+  /* ===== TOMBOL CTA ===== */
+  .btn-cta,
+  .btn-cta-outline {
+    display: inline-block;
+    padding: 1rem 2.5rem;
+    font-size: 1.125rem;
+    font-weight: bold;
+    text-decoration: none;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-align: center;
+  }
+  
+  /* Tombol Primer - Solid Orange */
+  .btn-cta {
+    background-color: #ff7043; /* Aksen Oranye */
+    color: white;
+    border: 2px solid #ff7043;
+  }
+  
+  .btn-cta:hover {
+    background-color: #ff5722;
+    border-color: #ff5722;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 112, 67, 0.4);
+  }
+  
+  /* Tombol Sekunder - Outline */
+  .btn-cta-outline {
+    background: transparent;
+    color: white;
+    border: 2px solid white;
+  }
+  
+  .btn-cta-outline:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: #ff7043;
+    color: #ff7043;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.2);
+  }
+  
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  /* ===== RESPONSIVE DESIGN ===== */
+  @media (max-width: 768px) {
+    .hero-artisan {
+      padding: 6rem 1.5rem;
+      min-height: auto;
+    }
+  
+    .hero-artisan h1 {
+      font-size: 2.5rem;
+    }
+  
+    .hero-artisan p {
+      font-size: 1rem;
+    }
+  
+    .how-it-works-artisan {
+      padding: 4rem 1rem;
+    }
+  
+    .how-it-works-artisan h2 {
+      font-size: 2rem;
+    }
+  
+    .btn-cta,
+    .btn-cta-outline {
+      padding: 0.875rem 2rem;
+      font-size: 1rem;
+      width: 100%;
+      max-width: 300px;
+    }
+  
+    .step-card {
+      margin-bottom: 1rem;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .hero-artisan h1 {
+      font-size: 2rem;
+    }
+  
+    .hero-artisan p {
+      font-size: 0.95rem;
+    }
+  
+    .btn-cta,
+    .btn-cta-outline {
+      padding: 0.75rem 1.5rem;
+    }
+  }

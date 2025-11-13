@@ -1,0 +1,18 @@
+/* src/index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@tailwind scrollbar;
+
+/* RESET GLOBAL:
+  Ini adalah perbaikan untuk "border putih tebal".
+  Ini memaksa semua elemen untuk tidak memiliki margin atau padding bawaan,
+  memastikan layout Anda penuh satu laman (full-width).
+*/
+body, html, #root {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100%;
+  overflow-x: hidden; /* Mencegah scroll horizontal */
+  overflow-y: auto;
+}

@@ -1,0 +1,16 @@
+/* src/CoverflowSlider.css */
+
+/* GANTI 'body' DENGAN KELAS INI */
+.coverflow-slider-wrapper {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow-x: hidden;
+  background: #000;
+  
+  /* Tambahkan ini dari wrapper HTML Anda */
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+
+/* ... Salin-tempel SEMUA SISA CSS Anda di sini ... */
+/* (dari .main-slider-container sampai akhir @media query) */

@@ -1,0 +1,35 @@
+.footer-wrapper {
+    /* Ini adalah warna biru dongker/navy (#0B132B) 
+       sesuai dengan palet warna utama Anda */
+    background-color: #0B132B; 
+    color: white;
+  }
+  
+  /* Styling untuk ikon sosial (warna & hover) */
+  .social-icon {
+    width: 24px;
+    height: 24px;
+    /* Warna default ikon (abu-abu) */
+    color: #9CA3AF; /* Tailwind 'text-gray-400' */
+    transition: all 0.3s ease;
+  }
+  
+  /* Ikon Instagram & Twitter menggunakan 'stroke' */
+  .social-icon[stroke] {
+    stroke: #9CA3AF;
+    fill: none;
+  }
+  
+  .social-icon:hover {
+    color: #FFFFFF; /* Putih saat di-hover */
+    transform: scale(1.1) translateY(-2px);
+  }
+  .social-icon[stroke]:hover {
+    stroke: #FFFFFF;
+  }
+  
+  /* Warna placeholder untuk input email yang tembus pandang */
+  .footer-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+    opacity: 1; /* Diperlukan untuk beberapa browser */
+  }

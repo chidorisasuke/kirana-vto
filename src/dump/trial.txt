@@ -1,0 +1,675 @@
+import { useState, useRef, useEffect } from 'react';
+
+// Import assets
+import HomepageModels from './assets/modelHomepage.png';
+import BgImage from './assets/bg-vto.jpg';
+import TShirtIcon from './assets/t-shirt.png';
+import LotusIcon from './assets/lotus.png';
+import BowIcon from './assets/bow (2).png';
+import BatikBunga1 from './assets/OIP (1).webp';
+import BatikBunga2 from './assets/OIP (2).webp';
+import BatikBunga3 from './assets/OIP (3).webp';
+import BatikBunga4 from './assets/OIP (4).webp';
+import BatikBunga5 from './assets/OIP (5).webp';
+import BatikBunga6 from './assets/OIP (6).webp';
+import BatikBunga7 from './assets/OIP (7).webp';
+import BatikBunga8 from './assets/OIP (8).webp';
+import BatikBunga9 from './assets/OIP (9).webp';
+import BatikBunga10 from './assets/OIP (10).webp';
+import BatikBunga11 from './assets/OIP (11).webp';
+import BatikBunga12 from './assets/OIP (12).webp';
+import Face from './assets/20.png';
+import HalfBody from './assets/19.png';
+import FullBody from './assets/18.png';
+
+// Icons
+const IconCamera = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+    <circle cx="12" cy="13" r="3" />
+  </svg>
+);
+
+const IconSearch = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+const IconHome = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <polyline points="9 22 9 12 15 12 15 22" />
+  </svg>
+);
+
+// ================== MediaPipe Loader ==================
+const useMediaPipeLoader = () => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    // Check if already loaded
+    if (window.Pose) {
+      setIsLoaded(true);
+      return;
+    }
+
+    // Load MediaPipe scripts
+    const loadScript = (src) => {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.crossOrigin = 'anonymous';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    };
+
+    const loadMediaPipe = async () => {
+      try {
+        // Load drawing utils
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1620248257/drawing_utils.js');
+        
+        // Load camera utils
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js');
+        
+        // Load pose
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js');
+        
+        console.log('MediaPipe loaded successfully');
+        setIsLoaded(true);
+      } catch (err) {
+        console.error('Failed to load MediaPipe:', err);
+        setError('Gagal memuat MediaPipe library');
+      }
+    };
+
+    loadMediaPipe();
+  }, []);
+
+  return { isLoaded, error };
+};
+
+// ================== VTO PAGE ==================
+const VTOPage = ({ navigateTo, patterns }) => {
+  const [selectedModel, setSelectedModel] = useState('half');
+  const [selectedPattern, setSelectedPattern] = useState(null);
+  const [selectedModelItem, setSelectedModelItem] = useState(null);
+  const [selectedAtribut, setSelectedAtribut] = useState(null);
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState(null);
+  const [activeMenu, setActiveMenu] = useState('model');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTermModel, setSearchTermModel] = useState('');
+  const [searchTermAtribut, setSearchTermAtribut] = useState('');
+
+  // Load MediaPipe
+  const { isLoaded: mediaPipeLoaded, error: mediaPipeError } = useMediaPipeLoader();
+
+  // Refs
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const poseRef = useRef(null);
+  const cameraRef = useRef(null);
+
+  // State untuk cloth processing
+  const [clothImage, setClothImage] = useState(null);
+  const [processedClothImage, setProcessedClothImage] = useState(null);
+
+  const API_URL = 'http://localhost:5000/api';
+
+  const modelThumbnails = [
+    { id: 'face', name: 'Face', image: Face },
+    { id: 'half', name: 'Half Body', image: HalfBody },
+    { id: 'full', name: 'Full Body', image: FullBody }
+  ];
+
+  const modelItems = [
+    // Tambahkan model baju di sini
+  ];
+
+  const atributItems = [];
+
+  const filteredPatterns = patterns.filter(p =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // ======== Initialize MediaPipe Pose ========
+  useEffect(() => {
+    if (!mediaPipeLoaded) return;
+
+    const initPose = async () => {
+      try {
+        console.log('Initializing MediaPipe Pose...');
+        
+        const pose = new window.Pose({
+          locateFile: (file) => {
+            return `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`;
+          }
+        });
+
+        pose.setOptions({
+          modelComplexity: 1,
+          smoothLandmarks: true,
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+
+        pose.onResults(onPoseResults);
+        poseRef.current = pose;
+        
+        console.log('MediaPipe Pose initialized successfully');
+      } catch (err) {
+        console.error('Error initializing pose:', err);
+        setError('Gagal menginisialisasi pose detection');
+      }
+    };
+
+    initPose();
+
+    return () => {
+      stopCamera();
+    };
+  }, [mediaPipeLoaded]);
+
+  // ======== Pose Results Handler ========
+  const onPoseResults = (results) => {
+    if (!results.poseLandmarks || !canvasRef.current || !videoRef.current) return;
+
+    const canvas = canvasRef.current;
+    const video = videoRef.current;
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const landmarks = results.poseLandmarks;
+
+    applyCropTransform(ctx, landmarks, canvas.width, canvas.height);
+
+    if (selectedModelItem && processedClothImage) {
+      drawClothOnBody(ctx, landmarks, canvas.width, canvas.height);
+    }
+
+    ctx.restore();
+  };
+
+  const applyCropTransform = (ctx, landmarks, width, height) => {
+    const tempCanvas = document.createElement('canvas');
+    const tempCtx = tempCanvas.getContext('2d');
+    tempCanvas.width = width;
+    tempCanvas.height = height;
+    tempCtx.drawImage(ctx.canvas, 0, 0);
+
+    let cropX = 0, cropY = 0, cropW = width, cropH = height;
+
+    if (selectedModel === 'face') {
+      const nose = landmarks[0];
+      const leftEar = landmarks[7];
+      const rightEar = landmarks[8];
+
+      const faceWidth = Math.abs(rightEar.x - leftEar.x) * width * 2.5;
+      const faceHeight = faceWidth * 1.3;
+
+      cropX = nose.x * width - faceWidth / 2;
+      cropY = nose.y * height - faceHeight / 3;
+      cropW = faceWidth;
+      cropH = faceHeight;
+    } else if (selectedModel === 'half') {
+      const nose = landmarks[0];
+      const leftHip = landmarks[23];
+
+      const halfBodyWidth = width * 0.5;
+      const halfBodyHeight = Math.abs(nose.y - leftHip.y) * height * 1.2;
+
+      cropX = width / 2 - halfBodyWidth / 2;
+      cropY = nose.y * height - halfBodyHeight * 0.1;
+      cropW = halfBodyWidth;
+      cropH = halfBodyHeight;
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(tempCanvas, cropX, cropY, cropW, cropH, 0, 0, width, height);
+  };
+
+  const drawClothOnBody = (ctx, landmarks, canvasWidth, canvasHeight) => {
+    if (!processedClothImage) return;
+
+    const leftShoulder = landmarks[11];
+    const rightShoulder = landmarks[12];
+    const leftHip = landmarks[23];
+    const rightHip = landmarks[24];
+
+    const shoulderWidth = Math.abs(rightShoulder.x - leftShoulder.x) * canvasWidth;
+    const torsoHeight = Math.abs(leftShoulder.y - leftHip.y) * canvasHeight;
+
+    const clothWidth = shoulderWidth * 1.4;
+    const clothHeight = torsoHeight * 1.3;
+
+    const centerX = ((leftShoulder.x + rightShoulder.x) / 2) * canvasWidth;
+    const topY = leftShoulder.y * canvasHeight;
+
+    const angle = Math.atan2(
+      rightShoulder.y - leftShoulder.y,
+      rightShoulder.x - leftShoulder.x
+    );
+
+    const img = new Image();
+    img.src = processedClothImage;
+
+    ctx.save();
+    ctx.translate(centerX, topY);
+    ctx.rotate(angle);
+
+    const skewX = (leftHip.x - leftShoulder.x) * 0.2;
+    const skewY = (rightHip.x - rightShoulder.x) * 0.2;
+    ctx.transform(1, skewY, skewX, 1, 0, 0);
+
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(img, -clothWidth / 2, 0, clothWidth, clothHeight);
+
+    ctx.restore();
+  };
+
+  // ======== Camera Controls ========
+  const startCamera = async () => {
+    try {
+      setError(null);
+      setIsProcessing(true);
+
+      if (!videoRef.current || !poseRef.current) {
+        throw new Error('Video or Pose not ready');
+      }
+
+      if (!window.Camera) {
+        throw new Error('Camera utility not loaded');
+      }
+
+      const camera = new window.Camera(videoRef.current, {
+        onFrame: async () => {
+          if (poseRef.current && videoRef.current) {
+            await poseRef.current.send({ image: videoRef.current });
+          }
+        },
+        width: 1280,
+        height: 720
+      });
+
+      await camera.start();
+      cameraRef.current = camera;
+      setIsCameraActive(true);
+      setIsProcessing(false);
+      
+      console.log('Camera started successfully');
+    } catch (err) {
+      console.error('Camera error:', err);
+      setError('Tidak dapat mengakses kamera: ' + err.message);
+      setIsProcessing(false);
+    }
+  };
+
+  const stopCamera = () => {
+    if (cameraRef.current) {
+      cameraRef.current.stop();
+      cameraRef.current = null;
+    }
+    setIsCameraActive(false);
+
+    if (canvasRef.current) {
+      const ctx = canvasRef.current.getContext('2d');
+      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    }
+  };
+
+  const handleCameraButtonClick = () => {
+    if (isCameraActive) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  };
+
+  // ======== Process Cloth Image ========
+  useEffect(() => {
+    if (selectedModelItem) {
+      processClothImage(selectedModelItem);
+    }
+  }, [selectedModelItem]);
+
+  const processClothImage = async (modelItem) => {
+    try {
+      setIsProcessing(true);
+
+      const response = await fetch(modelItem.image);
+      const blob = await response.blob();
+
+      const formData = new FormData();
+      formData.append('cloth_image', blob);
+      formData.append('width', '500');
+      formData.append('height', '600');
+
+      const result = await fetch(`${API_URL}/process-cloth`, {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await result.json();
+
+      if (data.success) {
+        setClothImage(data.cloth_data);
+        applyPatternToCloth(data.cloth_data);
+      } else {
+        console.error('Backend error:', data.error);
+        setError('Gagal memproses baju: ' + data.error);
+      }
+
+      setIsProcessing(false);
+    } catch (err) {
+      console.error('Error processing cloth:', err);
+      setError('Gagal memproses baju');
+      setIsProcessing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (clothImage && selectedPattern) {
+      applyPatternToCloth(clothImage);
+    }
+  }, [selectedPattern]);
+
+  const applyPatternToCloth = async (baseClothImage) => {
+    if (!selectedPattern) {
+      setProcessedClothImage(baseClothImage);
+      return;
+    }
+
+    try {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const clothImg = new Image();
+      const patternImg = new Image();
+
+      clothImg.src = baseClothImage;
+      patternImg.src = selectedPattern.image;
+
+      await Promise.all([
+        new Promise(resolve => clothImg.onload = resolve),
+        new Promise(resolve => patternImg.onload = resolve)
+      ]);
+
+      canvas.width = clothImg.width;
+      canvas.height = clothImg.height;
+
+      ctx.drawImage(patternImg, 0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(clothImg, 0, 0);
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(clothImg, 0, 0);
+
+      setProcessedClothImage(canvas.toDataURL('image/png'));
+    } catch (err) {
+      console.error('Error applying pattern:', err);
+      setProcessedClothImage(baseClothImage);
+    }
+  };
+
+  const handleMenuClick = (menu) => {
+    setActiveMenu(activeMenu === menu ? null : menu);
+  };
+
+  // Show loading while MediaPipe loads
+  if (!mediaPipeLoaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-600 to-blue-600">
+        <div className="text-center text-white">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-white mx-auto mb-4"></div>
+          <p className="text-xl">Memuat MediaPipe...</p>
+          {mediaPipeError && <p className="text-red-300 mt-2">{mediaPipeError}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // ======== RENDER ========
+  return (
+    <div 
+      className="min-h-screen flex items-center justify-center p-4 font-sans bg-cover bg-center"
+      style={{ backgroundImage: `url(${BgImage})` }}
+    >
+      <div className="w-full max-w-7xl flex gap-4 relative">
+        
+        {error && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-600 text-white py-2 px-4 rounded-lg z-30 max-w-md">
+            {error}
+            <button onClick={() => setError(null)} className="ml-4 font-bold">&times;</button>
+          </div>
+        )}
+
+        {isProcessing && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white py-2 px-4 rounded-lg z-30">
+            Memproses...
+          </div>
+        )}
+
+        {/* Sidebar Kiri */}
+        <div className="w-28 flex flex-col gap-3">
+          <div className="p-3 text-white">
+            <h3 className="text-sm font-semibold mb-3 text-center">Tampilan</h3>
+            <div className="flex flex-col gap-2">
+              {modelThumbnails.map((model) => (
+                <button
+                  key={model.id}
+                  onClick={() => setSelectedModel(model.id)}
+                  className={`w-full aspect-square rounded-xl overflow-hidden border-2 transition-all bg-white bg-opacity-20 backdrop-blur-sm hover:border-white/50 ${
+                    selectedModel === model.id ? 'border-white shadow-lg scale-105' : 'border-transparent'
+                  }`}
+                >
+                  <img src={model.image} alt={model.name} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Display Area */}
+        <div className="flex-1 relative">
+          <div className="bg-white bg-opacity-10 backdrop-blur-md rounded-xl overflow-hidden shadow-2xl aspect-square relative">
+            
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{ display: 'none' }}
+            />
+
+            <canvas
+              ref={canvasRef}
+              className="w-full h-full object-cover"
+            />
+
+            {!isCameraActive && (
+              <div className="absolute inset-0 flex items-center justify-center text-white">
+                <div className="text-center">
+                  <img src={TShirtIcon} alt="Placeholder" className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg">Klik tombol kamera untuk memulai</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={handleCameraButtonClick}
+            disabled={isProcessing}
+            className={`absolute bottom-6 right-6 rounded-full p-4 shadow-lg transition-all hover:scale-110 z-20 ${
+              isCameraActive ? 'bg-red-500 hover:bg-red-600 text-white' : 'bg-white hover:bg-gray-100 text-gray-700'
+            } ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <IconCamera />
+          </button>
+        </div>
+
+        {/* Sidebar Kanan */}
+        <div className="flex flex-row-reverse gap-3">
+          
+          <div className="w-24 bg-white bg-opacity-10 backdrop-blur-md rounded-xl p-2 text-white flex flex-col gap-2 border-2">
+            
+            <button
+              onClick={() => handleMenuClick('model')}
+              className={`p-4 rounded-xl flex flex-col items-center gap-1 transition-all relative ${
+                activeMenu === 'model' ? 'text-black' : 'text-white hover:bg-white/10'
+              }`}
+            >
+              <div className={`absolute inset-0 bg-white rounded-xl transition-all duration-300 ${activeMenu === 'model' ? 'opacity-40' : 'opacity-0'} border-2`} />
+              <div className="relative z-10 flex flex-col items-center">
+                <img src={TShirtIcon} alt="Model" className="w-12 h-12" />
+                <h3 className="text-sm font-semibold mt-1">Model</h3>
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleMenuClick('motif')}
+              className={`p-4 rounded-xl flex flex-col items-center gap-1 transition-all relative ${
+                activeMenu === 'motif' ? 'text-black' : 'text-white hover:bg-white/10'
+              }`}
+            >
+              <div className={`absolute inset-0 bg-white rounded-xl transition-all duration-300 ${activeMenu === 'motif' ? 'opacity-40' : 'opacity-0'} border-2`} />
+              <div className="relative z-10 flex flex-col items-center">
+                <img src={LotusIcon} alt="Motif" className="w-12 h-12" />
+                <h3 className="text-sm font-semibold mt-1">Motif</h3>
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleMenuClick('atribut')}
+              className={`p-4 rounded-xl flex flex-col items-center gap-1 transition-all relative ${
+                activeMenu === 'atribut' ? 'text-black' : 'text-white hover:bg-white/10'
+              }`}
+            >
+              <div className={`absolute inset-0 bg-white rounded-xl transition-all duration-300 ${activeMenu === 'atribut' ? 'opacity-40' : 'opacity-0'} border-2`} />
+              <div className="relative z-10 flex flex-col items-center">
+                <img src={BowIcon} alt="Atribut" className="w-12 h-12" />
+                <h3 className="text-sm font-semibold mt-1">Atribut</h3>
+              </div>
+            </button>
+
+            <hr className="border-white/20 mx-2" />
+
+            <button
+              onClick={() => navigateTo('homepage')}
+              className="p-4 rounded-xl flex flex-col items-center gap-1 transition-all text-white hover:bg-white/10"
+            >
+              <div className="w-12 h-12 flex items-center justify-center">
+                <IconHome />
+              </div>
+              <h3 className="text-sm font-semibold mt-1">Home</h3>
+            </button>
+          </div>
+
+          {/* Panels (sama seperti sebelumnya) */}
+          <div className={`transition-all duration-300 ${activeMenu === 'motif' ? 'max-w-xs w-80 opacity-100' : 'max-w-0 w-0 opacity-0'}`}>
+            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-5 text-white h-full border-2">
+              <div className="relative mb-3">
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 text-white/70">
+                  <IconSearch />
+                </span>
+                <input 
+                  type="text" 
+                  placeholder="Mencari batik..." 
+                  className="w-full bg-transparent border-b border-white/50 pb-1 pl-7 text-white placeholder-white/70 focus:outline-none"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 max-h-[520px] overflow-y-auto">
+                {filteredPatterns.map((pattern) => (
+                  <button
+                    key={pattern.id}
+                    onClick={() => setSelectedPattern(pattern)}
+                    className={`aspect-square rounded-xl overflow-hidden border-2 transition-all ${
+                      selectedPattern?.id === pattern.id ? 'border-white shadow-lg' : 'border-transparent hover:border-white/50'
+                    }`}
+                  >
+                    <img src={pattern.image} alt={pattern.name} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Homepage Component (simplified)
+const Homepage = ({ navigateTo }) => {
+  return (
+    <div className="min-h-screen bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center">
+      <div className="text-center text-white">
+        <h1 className="text-6xl font-bold mb-6">KIRANA</h1>
+        <p className="text-xl mb-8">Virtual Try-On Platform</p>
+        <button 
+          onClick={() => navigateTo('vto')}
+          className="bg-white text-blue-600 px-8 py-4 rounded-lg text-lg font-bold hover:bg-gray-100 transition"
+        >
+          Mulai Mendesain
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// App Component
+const App = () => {
+  const [currentPage, setCurrentPage] = useState('vto');
+
+  const patterns = [
+    { id: 1, name: 'Batik Bunga 1', image: BatikBunga1 },
+    { id: 2, name: 'Batik Bunga 2', image: BatikBunga2 },
+    { id: 3, name: 'Batik Bunga 3', image: BatikBunga3 },
+    { id: 4, name: 'Batik Bunga 4', image: BatikBunga4 },
+    { id: 5, name: 'Batik Bunga 5', image: BatikBunga5 },
+    { id: 6, name: 'Batik Bunga 6', image: BatikBunga6 },
+    { id: 7, name: 'Batik Bunga 7', image: BatikBunga7 },
+    { id: 8, name: 'Batik Kawung', image: BatikBunga8 },
+    { id: 9, name: 'Batik Bunga 9', image: BatikBunga9 },
+    { id: 10, name: 'Batik Bunga 10', image: BatikBunga10 },
+    { id: 11, name: 'Batik Bunga 11', image: BatikBunga11 },
+    { id: 12, name: 'Batik Bunga 12', image: BatikBunga12 },
+  ];
+
+  const navigateTo = (page) => {
+    setCurrentPage(page);
+    window.scrollTo(0, 0);
+  };
+
+  const renderPage = () => {
+    switch (currentPage) {
+      case 'vto':
+        return <VTOPage navigateTo={navigateTo} patterns={patterns} />;
+      case 'homepage':
+      default:
+        return <Homepage navigateTo={navigateTo} />;
+    }
+  };
+
+  return (
+    <div>
+      <style>{'html { scroll-behavior: smooth; }'}</style>
+      {renderPage()}
+    </div>
+  );
+};
+
+export default App;

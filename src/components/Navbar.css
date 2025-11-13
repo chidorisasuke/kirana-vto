@@ -1,0 +1,43 @@
+/* Styling untuk Navbar.
+  Latar belakang disetel di sini agar konsisten dengan
+  efek glassmorphism dari komponen lain.
+*/
+.navbar-wrapper {
+    /* Latar belakang Biru Dongker Gelap dengan transparansi (Glassmorphism) */
+    background-color: rgba(11, 19, 43, 0.7); /* #0B132B dengan 70% opacity */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    z-index: 50;
+  }
+  
+  /* Kustomisasi Scrollbar (jika daftar menu sangat panjang) */
+  .nav-list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  }
+  
+  .nav-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  
+  .nav-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .nav-list::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    border: transparent;
+  }
+  
+  /* Efek glow untuk tombol theme (sesuai gambar) */
+  .theme-toggle {
+    transition: all 0.3s ease;
+  }
+  
+  .theme-toggle:hover {
+    /* Glow dengan warna aksen ORANYE */
+    box-shadow: 0 0 15px 3px rgba(255, 112, 67, 0.4); /* #ff7043 */
+  }
